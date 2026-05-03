@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Atölye Sistemi</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#f0f0f0;}
+
+#auth{text-align:center;margin-top:70px;}
+input{padding:10px;margin:5px;width:220px;}
+button{padding:10px;cursor:pointer;}
+
+#app{display:none;}
+
+.topbar{
+background:#222;
+color:white;
+padding:10px;
+display:flex;
+justify-content:space-between;
+}
+
+.container{display:flex;height:100vh;}
+
+.left,.right{
+width:50%;
+padding:10px;
+overflow-y:auto;
+}
+
+.left{background:white;}
+.right{background:#fafafa;}
+
+.video{margin-bottom:15px;}
+
+iframe{
+width:100%;
+height:180px;
+border-radius:10px;
+}
+
+.card{
+background:white;
+padding:10px;
+margin-bottom:10px;
+border-radius:10px;
+cursor:pointer;
+}
+
+.card img{
+width:100%;
+border-radius:10px;
+}
+
+/* DETAIL */
+#detail{
+display:none;
+padding:20px;
+}
+
+.box{
+background:white;
+padding:20px;
+border-radius:10px;
+}
+
+/* UPLOAD */
+.uploadBox{
+background:white;
+padding:10px;
+border-radius:10px;
+margin-top:15px;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="auth">
+<h2>Atölye Sistemi</h2>
+
+<input id="username" placeholder="Kullanıcı"><br>
+<input id="password" type="password" placeholder="Şifre"><br>
+
+<button onclick="login()">Giriş</button>
+<button onclick="register()">Kayıt</button>
+
+<p id="msg"></p>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<div class="topbar">
+<span id="userText"></span>
+<button onclick="logout()">Çıkış</button>
+</div>
+
+<div id="main" class="container">
+
+<!-- SOL VİDEO -->
+<div class="left">
+<h3>📚 Eğitici Videolar</h3>
+
+<div id="videos"></div>
+
+<!-- VİDEO ARAMA -->
+<div style="margin-top:20px;">
+<input id="videoSearchBottom" 
+placeholder="Video ara..." 
+style="width:100%;padding:10px;"
+oninput="searchVideosBottom()">
+</div>
+
+</div>
+
+<!-- SAĞ MALZEME -->
+<div class="right">
+<h3>🧰 Malzeme Tedariki</h3>
+
+<div id="materials"></div>
+
+<!-- GÖRSEL EKLE -->
+<div class="uploadBox">
+<h4>➕ Görsel Ekle</h4>
+<input type="file" id="fileInput" accept="image/*">
+<input type="text" id="imgName" placeholder="İsim">
+<button onclick="uploadImage()">Ekle</button>
+</div>
+
+<!-- MALZEME ARAMA -->
+<div style="margin-top:20px;">
+<input id="materialSearchBottom" 
+placeholder="Malzeme ara..." 
+style="width:100%;padding:10px;"
+oninput="searchMaterialsBottom()">
+</div>
+
+</div>
+
+</div>
+
+<!-- DETAIL -->
+<div id="detail">
+<div class="box">
+<h1>📦 Malzemeye Ulaşım</h1>
+<h2 id="title"></h2>
+<p>🕒 7. ders saati</p>
+<p id="text"></p>
+<br>
+<button onclick="back()">⬅ Geri</button>
+</div>
+</div>
+
+</div>
+
+<script>
+
+/* LOGIN */
+function register(){
+let u=username.value;
+let p=password.value;
+let users=JSON.parse(localStorage.getItem("users"))||[];
+users.push({u,p});
+localStorage.setItem("users",JSON.stringify(users));
+msg("Kayıt OK");
+}
+
+function login(){
+let u=username.value;
+let p=password.value;
+let users=JSON.parse(localStorage.getItem("users"))||[];
+if(!users.find(x=>x.u===u && x.p===p)){
+msg("Hatalı");
+return;
+}
+auth.style.display="none";
+app.style.display="block";
+userText.innerText="👤 "+u;
+}
+
+function logout(){location.reload();}
+function msg(t){document.getElementById("msg").innerText=t;}
+
+/* VİDEOLAR (25+) */
+const videos=[
+["8j0UDiN7my4","Elektrik"],
+["1v4h0f7y6YQ","Makine"],
+["XHTrLYShBRQ","Otomasyon"],
+["0mQh9Kp2T7Y","Metal"],
+["5tXk1bQ9L2Z","Plastik"],
+["W4RHyjQLfCM","Devre"],
+["3XlK6Xc9Q0k","CNC"],
+["2ePf9k8ZL6A","PLC"],
+["6G8gZQ9xv4M","Metal 2"],
+["9mJ8sQv4h2E","Plastik 2"],
+["7cX9Y1H3V9A","Elektrik 3"],
+["9R3G1mQp0kE","Makine 3"],
+["3d8v5XkL2pQ","Otomasyon 3"],
+["8j0UDiN7my4","Elektrik 4"],
+["1v4h0f7y6YQ","Makine 4"],
+["XHTrLYShBRQ","Otomasyon 4"],
+["6G8gZQ9xv4M","Metal 4"],
+["9mJ8sQv4h2E","Plastik 4"],
+["7cX9Y1H3V9A","Elektrik 5"],
+["9R3G1mQp0kE","Makine 5"],
+["3d8v5XkL2pQ","Otomasyon 5"],
+["0mQh9Kp2T7Y","Metal 5"],
+["5tXk1bQ9L2Z","Plastik 5"],
+["W4RHyjQLfCM","Endüstri"],
+["3XlK6Xc9Q0k","Sistem"]
+];
+
+document.getElementById("videos").innerHTML=
+videos.map(v=>`
+<div class="video">
+<iframe src="https://www.youtube.com/embed/${v[0]}"></iframe>
+<p>${v[1]}</p>
+</div>
+`).join("");
+
+/* MALZEMELER (25+) */
+const mats=[
+["Kablo","photo-1581092334651-ddf26d9a09d0"],
+["PCB","photo-1581091870622-1f0f8d8a8b8c"],
+["CNC","photo-1581092795360-fd1ca04f0952"],
+["Metal","photo-1581092160562-40aa08e78837"],
+["Plastik","photo-1581092580497-e0d23cbdf1dc"],
+["Sensör","photo-1601584115197-04ecc0da31d7"],
+["Motor","photo-1581092795360-fd1ca04f0952"],
+["PLC","photo-1581093458791-9a6b5f7a3a4a"],
+["Kablo Kanal","photo-1581092334651-ddf26d9a0d0"],
+["Elektrik Teli","photo-1581092160562-40aa08e78837"],
+["Makine","photo-1581092795360-fd1ca04f0952"],
+["Metal Parça","photo-1581092160562-40aa08e78837"],
+["Plastik Kasa","photo-1581092580497-e0d23cbdf1dc"],
+["Otomasyon","photo-1581093458791-9a6b5f7a3a4a"],
+["CNC Parça","photo-1581092795360-fd1ca04f0952"],
+["Sensör 2","photo-1601584115197-04ecc0da31d7"],
+["Motor 2","photo-1581092795360-fd1ca04f0952"],
+["Kablo Set","photo-1581092334651-ddf26d9a0d0"],
+["Metal Çubuk","photo-1581092160562-40aa08e78837"],
+["Plastik Parça","photo-1581092580497-e0d23cbdf1dc"],
+["Elektronik","photo-1581091870622-1f0f8d8a8b8c"],
+["Makine Gövde","photo-1581092795360-fd1ca04f0952"],
+["Endüstri Kablo","photo-1581092334651-ddf26d9a0d0"],
+["PLC Kart","photo-1581093458791-9a6b5f7a3a4a"]
+];
+
+function renderM(){
+materials.innerHTML=
+mats.map(m=>`
+<div class="card" onclick="openDetail('${m[0]}')">
+<img src="https://images.unsplash.com/${m[1]}?w=800">
+<p>${m[0]}</p>
+</div>
+`).join("");
+}
+renderM();
+
+/* DETAIL */
+function openDetail(name){
+main.style.display="none";
+detail.style.display="block";
+title.innerText=name;
+text.innerText="7. ders saati - atölyeye gelin";
+}
+
+function back(){
+detail.style.display="none";
+main.style.display="flex";
+}
+
+/* UPLOAD */
+function uploadImage(){
+let file=fileInput.files[0];
+let name=imgName.value;
+if(!file||!name)return;
+
+let reader=new FileReader();
+reader.onload=function(e){
+let div=document.createElement("div");
+div.className="card";
+div.innerHTML=`<img src="${e.target.result}"><p>${name}</p>`;
+materials.appendChild(div);
+}
+reader.readAsDataURL(file);
+}
+
+/* SEARCH VIDEO */
+function searchVideosBottom(){
+let val=videoSearchBottom.value.toLowerCase();
+document.querySelectorAll(".video").forEach(v=>{
+v.style.display=v.innerText.toLowerCase().includes(val)?"block":"none";
+});
+}
+
+/* SEARCH MATERIAL */
+function searchMaterialsBottom(){
+let val=materialSearchBottom.value.toLowerCase();
+document.querySelectorAll("#materials .card").forEach(c=>{
+c.style.display=c.innerText.toLowerCase().includes(val)?"block":"none";
+});
+}
+
+</script>
+
+</body>
+  </html>
